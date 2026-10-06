@@ -6,10 +6,13 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
+import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.wallet.AutoResolveHelper
 import com.google.android.gms.wallet.PaymentData
+import com.google.android.gms.wallet.contract.TaskResultContracts
 import inc.tiptoppay.sdk.Constants
 import inc.tiptoppay.sdk.R
 import inc.tiptoppay.sdk.api.TipTopPayApi
@@ -35,6 +38,7 @@ import inc.tiptoppay.sdk.util.GooglePayHandler
 import inc.tiptoppay.sdk.util.nextFragment
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.Disposable
+import org.json.JSONObject
 import javax.inject.Inject
 
 internal class PaymentActivity : FragmentActivity(),
@@ -48,6 +52,30 @@ internal class PaymentActivity : FragmentActivity(),
 
     @Inject
     lateinit var api: TipTopPayApi
+
+    private val gPayLauncher =
+        registerForActivityResult(TaskResultContracts.GetPaymentDataResult()) { taskResult ->
+
+            when (taskResult.status.statusCode) {
+
+                CommonStatusCodes.SUCCESS -> {
+                    val paymentData = taskResult.result
+
+                    if (paymentData != null) {
+                        handleGooglePaySuccess(paymentData)
+                    } else {
+                        handleGooglePayFailure()
+                    }
+                }
+
+                CommonStatusCodes.CANCELED -> {
+                }
+
+                else -> {
+                    handleGooglePayFailure()
+                }
+            }
+        }
 
     companion object {
         private const val REQUEST_CODE_GOOGLE_PAY = 1
@@ -209,8 +237,9 @@ internal class PaymentActivity : FragmentActivity(),
             paymentConfiguration!!, 
             SDKConfiguration.terminalConfiguration.gPayGatewayName,
             this, 
-            REQUEST_CODE_GOOGLE_PAY
+            gPayLauncher
         )
+
 	}
 
     override fun onPayCardClicked(cryptogram: String) {
@@ -261,39 +290,24 @@ internal class PaymentActivity : FragmentActivity(),
         finish()
     }
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        when (requestCode) {
-            REQUEST_CODE_GOOGLE_PAY -> {
-                when (resultCode) {
-                    Activity.RESULT_OK -> {
-                        handleGooglePaySuccess(data)
-                    }
-                    Activity.RESULT_CANCELED, AutoResolveHelper.RESULT_ERROR -> {
-                        handleGooglePayFailure(data)
-                    }
-                    else -> super.onActivityResult(requestCode, resultCode, data)
-                }
+    private fun handleGooglePaySuccess(paymentData: PaymentData?) {
+
+        val json = paymentData?.toJson()
+        val token = JSONObject(json)
+            .getJSONObject("paymentMethodData")
+            .getJSONObject("tokenizationData")
+            .getString("token")
+
+        if (token != null) {
+            val runnable = {
+                val fragment = PaymentProcessFragment.newInstance(token)
+                nextFragment(fragment, true, R.id.frame_content)
             }
-            else -> super.onActivityResult(requestCode, resultCode, data)
+            Handler().postDelayed(runnable, 1000)
         }
     }
 
-    private fun handleGooglePaySuccess(intent: Intent?) {
-        if (intent != null) {
-            val paymentData = PaymentData.getFromIntent(intent)
-            val token = paymentData?.paymentMethodToken?.token
-
-            if (token != null) {
-                val runnable = {
-                    val fragment = PaymentProcessFragment.newInstance(token)
-                    nextFragment(fragment, true, R.id.frame_content)
-                }
-                Handler().postDelayed(runnable, 1000)
-            }
-        }
-    }
-
-    private fun handleGooglePayFailure(intent: Intent?) {
+    private fun handleGooglePayFailure() {
         finish()
     }
 

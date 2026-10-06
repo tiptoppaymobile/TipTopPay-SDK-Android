@@ -58,7 +58,6 @@ class TipTopPayApi @Inject constructor(private val apiService: TipTopPayApiServi
 				} else {
 					TipTopPayThreeDsResponse(true, null, 0)
 				}
-
 				response
 			}
 	}

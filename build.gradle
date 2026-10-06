@@ -14,7 +14,7 @@ task clean(type: Delete) {
 ext {
     kotlin_version = "1.8.22"
     retrofitVersion = '3.0.0'
-    okHttp3Version = '5.3.2'
+    okHttp3Version = '5.5.0'
     rxBindingVersion = '2.2.0'
-    dagger2Version = '2.59.2'
+    dagger2Version = '2.60.1'
 }

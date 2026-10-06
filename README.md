@@ -222,6 +222,10 @@ val cvvCryptogramPacket = Card.cardCryptogramForCVV(cvv)
 ```
 
 ### История обновлений:
+
+#### 1.0.12
+* Обновили реализацию Google Pay
+
 #### 1.0.11
 * Добавлена подсказка о лимитах для Kaspi Bank
 
