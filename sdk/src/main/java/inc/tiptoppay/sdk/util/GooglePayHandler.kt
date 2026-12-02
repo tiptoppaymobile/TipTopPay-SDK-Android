@@ -1,8 +1,8 @@
 package inc.tiptoppay.sdk.util
 
 import android.app.Activity
+import android.util.Log
 import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.IntentSenderRequest
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.wallet.*
 import io.ashdavies.rx.rxtasks.toSingle
@@ -15,37 +15,57 @@ import org.json.JSONObject
 internal class GooglePayHandler {
 	companion object {
 
+		internal fun buttonAllowedPaymentMethodsJson() =
+			JSONArray().put(buttonCardPaymentMethod()).toString()
+
 		fun present(
 			configuration: PaymentConfiguration,
 			gateway: String,
 			activity: PaymentActivity,
 			launcher: ActivityResultLauncher<Task<PaymentData>>
-		) {
-			val request = PaymentDataRequest.fromJson(
-				createPaymentDataRequestJson(configuration, gateway).toString()
-			)
+		): Boolean {
+			if (gateway.isBlank()) {
+				Log.e(TAG, "Google Pay is enabled but gateway name is missing")
+				return false
+			}
 
-			val client = createPaymentsClient(activity)
+			val request = runCatching {
+				PaymentDataRequest.fromJson(
+					createPaymentDataRequestJson(configuration, gateway).toString()
+				)
+			}.getOrElse {
+				Log.e(TAG, "Unable to create Google Pay payment data request", it)
+				return false
+			}
 
-			val task = client.loadPaymentData(request)
+			val client = createPaymentsClient(activity, configuration.testMode)
+
+			val task = runCatching { client.loadPaymentData(request) }.getOrElse {
+				Log.e(TAG, "Unable to load Google Pay payment data", it)
+				return false
+			}
 
 			task.addOnCompleteListener(activity) { completedTask ->
 				launcher.launch(completedTask)
 			}
+			return true
 		}
 
-		fun isReadyToMakeGooglePay(activity: PaymentActivity): Single<Boolean> {
+		fun isReadyToMakeGooglePay(activity: PaymentActivity, testMode: Boolean): Single<Boolean> {
 			val request = IsReadyToPayRequest.fromJson(
 				isReadyToPayRequestJson().toString()
 			)
-			return createPaymentsClient(activity)
+			return createPaymentsClient(activity, testMode)
 				.isReadyToPay(request)
 				.toSingle()
 		}
 
-		private fun createPaymentsClient(activity: Activity): PaymentsClient {
+		private fun createPaymentsClient(activity: Activity, testMode: Boolean): PaymentsClient {
 			val walletOptions = Wallet.WalletOptions.Builder()
-				.setEnvironment(GOOGLE_PAY_ENVIRONMENT)
+				.setEnvironment(
+					if (testMode) WalletConstants.ENVIRONMENT_TEST
+					else WalletConstants.ENVIRONMENT_PRODUCTION
+				)
 				.build()
 			return Wallet.getPaymentsClient(activity, walletOptions)
 		}
@@ -74,6 +94,14 @@ internal class GooglePayHandler {
 				.put("type", "CARD")
 				.put("parameters", parameters)
 		}
+
+		private fun buttonCardPaymentMethod(): JSONObject = JSONObject()
+			.put("type", "CARD")
+			.put(
+				"parameters", JSONObject()
+					.put("allowedAuthMethods", allowedAuthMethods())
+					.put("allowedCardNetworks", allowedCardNetworks())
+			)
 
 		private fun cardPaymentMethod(gateway: String, gatewayMerchantId: String): JSONObject {
 			val tokenizationSpec = JSONObject()

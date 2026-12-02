@@ -6,11 +6,9 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
 import com.google.android.gms.common.api.CommonStatusCodes
-import com.google.android.gms.wallet.AutoResolveHelper
 import com.google.android.gms.wallet.PaymentData
 import com.google.android.gms.wallet.contract.TaskResultContracts
 import inc.tiptoppay.sdk.Constants
@@ -69,6 +67,7 @@ internal class PaymentActivity : FragmentActivity(),
                 }
 
                 CommonStatusCodes.CANCELED -> {
+                    showPaymentOptions()
                 }
 
                 else -> {
@@ -78,7 +77,6 @@ internal class PaymentActivity : FragmentActivity(),
         }
 
     companion object {
-        private const val REQUEST_CODE_GOOGLE_PAY = 1
         private const val EXTRA_CONFIGURATION = "EXTRA_CONFIGURATION"
 
         fun getStartIntent(context: Context, configuration: PaymentConfiguration): Intent {
@@ -155,26 +153,22 @@ internal class PaymentActivity : FragmentActivity(),
             .observeOn(AndroidSchedulers.mainThread())
             .map { response ->
                 if (response.success == true) {
-                    
-					var isGooglePayAvailable = false
+                    val googlePayMethod = response.model?.externalPaymentMethods
+                        .orEmpty()
+                        .firstOrNull {
+                            it.type == ExternalPaymentMethods.GOOGLE_PAY && it.enabled == true
+                        }
+                    val gateway = googlePayMethod?.gPayGatewayName?.trim().orEmpty()
 
-					for (paymentMethod in response.model?.externalPaymentMethods!!) {
-						if (paymentMethod.type == ExternalPaymentMethods.GOOGLE_PAY) {
-							isGooglePayAvailable = paymentMethod.enabled ?: false
-							if (!paymentMethod.gPayGatewayName.isNullOrBlank()) {
-								SDKConfiguration.terminalConfiguration.gPayGatewayName =
-									paymentMethod.gPayGatewayName
-							}
-						}
-					}
-
-					SDKConfiguration.availablePaymentMethods.googlePayAvailable = isGooglePayAvailable
+                    SDKConfiguration.terminalConfiguration.gPayGatewayName = gateway
+                    SDKConfiguration.availablePaymentMethods.googlePayAvailable =
+                        gateway.isNotEmpty()
 
                     SDKConfiguration.terminalConfiguration.isSaveCard =
                         response.model?.features?.isSaveCard
                     SDKConfiguration.terminalConfiguration.skipExpiryValidation =
                         response.model?.skipExpiryValidation
-                    SDKConfiguration.terminalConfiguration.terminalName = response.model.terminalName
+                    SDKConfiguration.terminalConfiguration.terminalName = response.model?.terminalName
 
                     prepareGooglePay()
 
@@ -197,7 +191,7 @@ internal class PaymentActivity : FragmentActivity(),
         }
 
         if (supportFragmentManager.backStackEntryCount == 0) {
-            GooglePayHandler.isReadyToMakeGooglePay(this)
+            GooglePayHandler.isReadyToMakeGooglePay(this, paymentConfiguration?.testMode == true)
                 .toObservable()
                 .observeOn(AndroidSchedulers.mainThread())
                 .map {
@@ -232,15 +226,14 @@ internal class PaymentActivity : FragmentActivity(),
         fragment.show(supportFragmentManager, "")
     }
 
-	override fun runGooglePay() {
-		GooglePayHandler.present(
+    override fun runGooglePay(): Boolean {
+        return GooglePayHandler.present(
             paymentConfiguration!!, 
             SDKConfiguration.terminalConfiguration.gPayGatewayName,
             this, 
             gPayLauncher
         )
-
-	}
+    }
 
     override fun onPayCardClicked(cryptogram: String) {
         val fragment = PaymentProcessFragment.newInstance(cryptogram)
@@ -292,23 +285,28 @@ internal class PaymentActivity : FragmentActivity(),
 
     private fun handleGooglePaySuccess(paymentData: PaymentData?) {
 
-        val json = paymentData?.toJson()
-        val token = JSONObject(json)
-            .getJSONObject("paymentMethodData")
-            .getJSONObject("tokenizationData")
-            .getString("token")
+        val token = paymentData?.toJson()?.let { json ->
+            runCatching {
+                JSONObject(json)
+                    .getJSONObject("paymentMethodData")
+                    .getJSONObject("tokenizationData")
+                    .getString("token")
+            }.getOrNull()
+        }
 
-        if (token != null) {
+        if (!token.isNullOrBlank()) {
             val runnable = {
                 val fragment = PaymentProcessFragment.newInstance(token)
                 nextFragment(fragment, true, R.id.frame_content)
             }
             Handler().postDelayed(runnable, 1000)
+        } else {
+            handleGooglePayFailure()
         }
     }
 
     private fun handleGooglePayFailure() {
-        finish()
+        showPaymentOptions()
     }
 
     fun showPaymentOptions() {

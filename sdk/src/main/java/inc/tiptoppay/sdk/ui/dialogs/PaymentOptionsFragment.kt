@@ -3,6 +3,7 @@ package inc.tiptoppay.sdk.ui.dialogs
 import android.content.DialogInterface
 import android.os.Bundle
 import android.text.Editable
+import android.util.Log
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -12,12 +13,15 @@ import android.widget.PopupWindow
 import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
 import androidx.fragment.app.viewModels
+import com.google.android.gms.wallet.button.ButtonConstants
+import com.google.android.gms.wallet.button.ButtonOptions
 import com.google.android.material.checkbox.MaterialCheckBox
 import inc.tiptoppay.sdk.R
 import inc.tiptoppay.sdk.databinding.DialogTtpsdkPaymentOptionsBinding
 import inc.tiptoppay.sdk.models.ApiError
 import inc.tiptoppay.sdk.ui.PaymentActivity
 import inc.tiptoppay.sdk.ui.dialogs.base.BasePaymentBottomSheetFragment
+import inc.tiptoppay.sdk.util.GooglePayHandler.Companion.buttonAllowedPaymentMethodsJson
 import inc.tiptoppay.sdk.util.InjectorUtils
 import inc.tiptoppay.sdk.util.TextWatcherAdapter
 import inc.tiptoppay.sdk.util.emailIsValid
@@ -33,7 +37,7 @@ internal class PaymentOptionsFragment :
 	BasePaymentBottomSheetFragment<PaymentOptionsViewState, PaymentOptionsViewModel>() {
 	interface IPaymentOptionsFragment {
 		fun runCardPayment()
-		fun runGooglePay()
+		fun runGooglePay(): Boolean
 	}
 
 	companion object {
@@ -69,9 +73,9 @@ internal class PaymentOptionsFragment :
 	override fun render(state: PaymentOptionsViewState) {
 
 		if (sdkConfig?.availablePaymentMethods?.googlePayAvailable == true) {
-			binding.buttonGooglepay.root.visibility = View.VISIBLE
+			binding.buttonGooglepay.visibility = View.VISIBLE
 		} else {
-			binding.buttonGooglepay.root.visibility = View.GONE
+			binding.buttonGooglepay.visibility = View.GONE
 		}
 
 		updateWith(state.status, state.reasonCode)
@@ -98,12 +102,26 @@ internal class PaymentOptionsFragment :
 		}
 	}
 
+	private fun initGooglePayButton() {
+		val allowedPaymentMethods = buttonAllowedPaymentMethodsJson()
+
+		binding.buttonGooglepay.initialize(
+			ButtonOptions.newBuilder()
+				.setButtonType(ButtonConstants.ButtonType.PAY)
+				.setButtonTheme(ButtonConstants.ButtonTheme.LIGHT)
+				.setAllowedPaymentMethods(allowedPaymentMethods)
+				.build()
+		)
+	}
+
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
 
 		activity().component.inject(viewModel)
 
 		checkSaveCardState()
+
+		initGooglePayButton()
 
 		binding.editEmail.setText(paymentConfiguration!!.paymentData.email)
 
@@ -159,13 +177,15 @@ internal class PaymentOptionsFragment :
 			dismiss()
 		}
 
-		binding.buttonGooglepay.root.setOnClickListener {
+		binding.buttonGooglepay.setOnClickListener {
+
 			updateEmail()
 			updateSaveCard()
 
 			val listener = requireActivity() as? IPaymentOptionsFragment
-			listener?.runGooglePay()
-			dismiss()
+			if (listener?.runGooglePay() == true) {
+				dismiss()
+			}
 		}
 
 		binding.buttonSaveCardPopup.setOnClickListener {

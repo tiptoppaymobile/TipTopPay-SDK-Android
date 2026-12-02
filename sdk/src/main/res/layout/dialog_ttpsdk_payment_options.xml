@@ -44,11 +44,10 @@
             android:layout_height="wrap_content"
             android:text="@string/ttpsdk_text_options_card"/>
 
-        <include
+        <com.google.android.gms.wallet.button.PayButton
             android:id="@+id/button_googlepay"
-            layout="@layout/layout_googlepay_button"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:visibility="gone"/>
     </LinearLayout>
@@ -57,6 +56,7 @@
         android:id="@+id/view_block_buttons"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:visibility="gone"
         style="@style/ttpsdk_BlockButtonView"
         app:layout_constraintBottom_toBottomOf="@id/layout_buttons"
         app:layout_constraintEnd_toEndOf="@id/layout_buttons"

@@ -223,6 +223,9 @@ val cvvCryptogramPacket = Card.cardCryptogramForCVV(cvv)
 
 ### История обновлений:
 
+#### 1.0.13
+* Обновили кнопку GPay
+
 #### 1.0.12
 * Обновили реализацию Google Pay
 
