@@ -40,7 +40,7 @@
     </style>
 
     <style name="ttpsdk_ButtonBlue" parent="Widget.MaterialComponents.Button.UnelevatedButton">
-        <item name="android:minHeight">56dp</item>
+        <item name="android:minHeight">@dimen/ttpsdk_payment_button_height</item>
         <item name="android:background">@drawable/ttpsdk_bg_rounded_blue_button</item>
         <item name="android:insetBottom">0dp</item>
         <item name="android:insetTop">0dp</item>

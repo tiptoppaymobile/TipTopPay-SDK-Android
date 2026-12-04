@@ -108,7 +108,8 @@ internal class PaymentOptionsFragment :
 		binding.buttonGooglepay.initialize(
 			ButtonOptions.newBuilder()
 				.setButtonType(ButtonConstants.ButtonType.PAY)
-				.setButtonTheme(ButtonConstants.ButtonTheme.LIGHT)
+				.setButtonTheme(ButtonConstants.ButtonTheme.DARK)
+				.setCornerRadius(resources.getDimensionPixelSize(R.dimen.ttpsdk_button_corner_radius))
 				.setAllowedPaymentMethods(allowedPaymentMethods)
 				.build()
 		)

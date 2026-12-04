@@ -8,4 +8,8 @@
     <dimen name="ttpsdk_margin_big">24dp</dimen>
 
     <dimen name="ttpsdk_button_height">48dp</dimen>
+    <dimen name="ttpsdk_payment_button_height">56dp</dimen>
+    <!-- Match the visible Google Pay button, whose inner content does not stretch. -->
+    <dimen name="ttpsdk_payment_options_button_height">52dp</dimen>
+    <dimen name="ttpsdk_button_corner_radius">8dp</dimen>
 </resources>

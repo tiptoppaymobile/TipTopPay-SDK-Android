@@ -42,12 +42,13 @@
             style="@style/ttpsdk_ButtonBlue"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="@dimen/ttpsdk_payment_options_button_height"
             android:text="@string/ttpsdk_text_options_card"/>
 
         <com.google.android.gms.wallet.button.PayButton
             android:id="@+id/button_googlepay"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="@dimen/ttpsdk_payment_options_button_height"
             android:layout_marginTop="16dp"
             android:visibility="gone"/>
     </LinearLayout>

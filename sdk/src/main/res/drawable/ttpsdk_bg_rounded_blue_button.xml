@@ -4,9 +4,5 @@
 
     <solid android:color="#00B3ED" />
 
-    <corners
-        android:topLeftRadius="8dp"
-        android:topRightRadius="8dp"
-        android:bottomLeftRadius="8dp"
-        android:bottomRightRadius="8dp"/>
+    <corners android:radius="@dimen/ttpsdk_button_corner_radius"/>
 </shape>
